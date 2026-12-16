@@ -31,5 +31,7 @@ export function runValidationChecks({ level1, level2, windGauges, rigging, balla
   assert("Level 1 exposes getState/reset", typeof level1.getState === "function" && typeof level1.reset === "function");
   assert("Level 2 exposes getState/reset", typeof level2.getState === "function" && typeof level2.reset === "function");
 
-  return results;
+  // 5. Overall pass summary
+  const allPassed = results.every((r) => r.passed);
+  return { allPassed, results };
 }
