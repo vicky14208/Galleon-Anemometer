@@ -4,6 +4,11 @@ export function renderFoundationScene(ctx, state) {
   // 1. Sunken galleon environment
   state.environment.render(ctx, state.elapsed);
 
+  // 1a. Anemometer towers
+  if (state.anemometers) {
+    state.anemometers.render(ctx, state.elapsed);
+  }
+
   // 1b. Player interaction controls overlay
   if (state.controls) {
     state.controls.render(ctx);
@@ -38,7 +43,7 @@ export function renderFoundationScene(ctx, state) {
   ctx.font = "13px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "Phase 4: Controls Ready — Arrows/WASD or Mouse Drag to Aim, Space/Release to Trigger, R to Reset",
+    "Phase 5: Anemometer Visual System — Click a Tower to Select, Aim with Mouse or Arrows/WASD",
     LOGICAL_WIDTH / 2,
     LOGICAL_HEIGHT - 29
   );

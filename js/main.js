@@ -2,6 +2,7 @@ import { setupResponsiveCanvas } from "./canvas.js";
 import { createInputManager } from "./input.js";
 import { createEnvironment } from "./environment.js";
 import { createPlayerControls } from "./controls.js";
+import { createAnemometerSystem } from "./anemometer.js";
 import { renderFoundationScene } from "./renderer.js";
 
 function bootstrap() {
@@ -15,6 +16,7 @@ function bootstrap() {
   const input = createInputManager(canvas);
   const environment = createEnvironment();
   const controls = createPlayerControls();
+  const anemometers = createAnemometerSystem();
 
   const state = {
     dt: 0,
@@ -43,6 +45,7 @@ function bootstrap() {
     }
 
     controls.update(state.dt, input);
+    anemometers.update(state.dt, input, controls);
     environment.update(state.dt);
 
     renderFoundationScene(ctx, {
@@ -51,7 +54,8 @@ function bootstrap() {
       fps: state.fps,
       mouse: input.getMouse(),
       environment,
-      controls
+      controls,
+      anemometers
     });
 
     input.endFrame();
