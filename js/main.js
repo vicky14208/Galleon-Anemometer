@@ -5,6 +5,7 @@ import { createPlayerControls } from "./controls.js";
 import { createAnemometerSystem } from "./anemometer.js";
 import { createWindGaugeSystem } from "./windGauge.js";
 import { createRiggingSystem } from "./rigging.js";
+import { createBallastSystem } from "./ballast.js";
 import { renderFoundationScene } from "./renderer.js";
 
 function bootstrap() {
@@ -21,6 +22,7 @@ function bootstrap() {
   const anemometers = createAnemometerSystem();
   const windGauges = createWindGaugeSystem(anemometers.getTowers());
   const rigging = createRiggingSystem(anemometers.getTowers());
+  const ballast = createBallastSystem();
 
   const state = {
     dt: 0,
@@ -51,6 +53,7 @@ function bootstrap() {
     controls.update(state.dt, input);
     anemometers.update(state.dt, input, controls);
     rigging.update(state.dt, input);
+    ballast.update(state.dt, input);
     windGauges.update(state.dt, state.elapsed);
     environment.update(state.dt);
 
@@ -63,6 +66,7 @@ function bootstrap() {
       controls,
       anemometers,
       rigging,
+      ballast,
       windGauges
     });
 

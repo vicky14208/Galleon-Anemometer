@@ -14,6 +14,11 @@ export function renderFoundationScene(ctx, state) {
     state.rigging.render(ctx, state.elapsed);
   }
 
+  // 1a-3. Cannon ballast system on deck
+  if (state.ballast) {
+    state.ballast.render(ctx, state.elapsed);
+  }
+
   // 1b. Player interaction controls overlay
   if (state.controls) {
     state.controls.render(ctx);
@@ -53,7 +58,7 @@ export function renderFoundationScene(ctx, state) {
   ctx.font = "13px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "Phase 7: Drag rigging handles or press Q/E (Tab to switch) to adjust rope tension",
+    "Phase 8: Drag Cannon Ballast or press Z/C to shift weight | Q/E for Rigging | Arrows/WASD to Aim",
     LOGICAL_WIDTH / 2,
     LOGICAL_HEIGHT - 29
   );
