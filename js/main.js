@@ -1,6 +1,7 @@
 import { setupResponsiveCanvas } from "./canvas.js";
 import { createInputManager } from "./input.js";
 import { createEnvironment } from "./environment.js";
+import { createPlayerControls } from "./controls.js";
 import { renderFoundationScene } from "./renderer.js";
 
 function bootstrap() {
@@ -13,6 +14,7 @@ function bootstrap() {
   const { ctx } = setupResponsiveCanvas(canvas);
   const input = createInputManager(canvas);
   const environment = createEnvironment();
+  const controls = createPlayerControls();
 
   const state = {
     dt: 0,
@@ -40,6 +42,7 @@ function bootstrap() {
       fpsTimer = 0;
     }
 
+    controls.update(state.dt, input);
     environment.update(state.dt);
 
     renderFoundationScene(ctx, {
@@ -47,7 +50,8 @@ function bootstrap() {
       elapsed: state.elapsed,
       fps: state.fps,
       mouse: input.getMouse(),
-      environment
+      environment,
+      controls
     });
 
     input.endFrame();

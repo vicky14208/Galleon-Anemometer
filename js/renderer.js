@@ -4,6 +4,11 @@ export function renderFoundationScene(ctx, state) {
   // 1. Sunken galleon environment
   state.environment.render(ctx, state.elapsed);
 
+  // 1b. Player interaction controls overlay
+  if (state.controls) {
+    state.controls.render(ctx);
+  }
+
   // 2. Top HUD bar
   ctx.fillStyle = "rgba(8, 19, 29, 0.82)";
   ctx.fillRect(16, 14, LOGICAL_WIDTH - 32, 54);
@@ -33,7 +38,7 @@ export function renderFoundationScene(ctx, state) {
   ctx.font = "13px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "Phase 3: Sunken Galleon Environment — Keyboard & Mouse Ready",
+    "Phase 4: Controls Ready — Arrows/WASD or Mouse Drag to Aim, Space/Release to Trigger, R to Reset",
     LOGICAL_WIDTH / 2,
     LOGICAL_HEIGHT - 29
   );
