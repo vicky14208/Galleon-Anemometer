@@ -17,6 +17,10 @@ export function createLevel2() {
     conveyorActivations: 0,
     elapsedTime: 0,
     timeLimit: 60,
+    holdTimer: 0,
+    holdRequired: 5.0,
+    resultTriggered: false,
+    finalSpeeds: [0, 0, 0],
     countdownTimer: 3.0,
     feedbackMsg: "",
     feedbackTimer: 0,
@@ -24,6 +28,7 @@ export function createLevel2() {
   };
 
   const startBtn = { x: LOGICAL_WIDTH / 2 - 80, y: 396, width: 160, height: 38 };
+  const replayBtn = { x: LOGICAL_WIDTH / 2 - 75, y: 406, width: 150, height: 36 };
 
   return {
     getState() {
@@ -52,6 +57,9 @@ export function createLevel2() {
     reset(rigging, ballast) {
       state.status = "countdown";
       state.elapsedTime = 0;
+      state.holdTimer = 0;
+      state.resultTriggered = false;
+      state.finalSpeeds = [0, 0, 0];
       state.countdownTimer = 3.0;
       state.conveyorActivations = 0;
       state.balancedCount = 0;
@@ -83,6 +91,18 @@ export function createLevel2() {
           (mouse.justPressed && pointVsRect(mouse.x, mouse.y, startBtn)) ||
           input.wasKeyPressed("Enter") ||
           input.wasKeyPressed("Space")
+        ) {
+          this.reset(rigging, ballast);
+        }
+        return;
+      }
+
+      if (state.status === "completed" || state.status === "failed") {
+        if (ballast) ballast.setAutoMode(true, true);
+        if (
+          (mouse.justPressed && pointVsRect(mouse.x, mouse.y, replayBtn)) ||
+          input.wasKeyPressed("Enter") ||
+          input.wasKeyPressed("KeyR")
         ) {
           this.reset(rigging, ballast);
         }
@@ -159,10 +179,21 @@ export function createLevel2() {
         });
         state.balancedCount = balanced;
 
-        if (state.balancedCount === state.totalTowers) {
-          state.status = "completed";
-        } else if (state.elapsedTime >= state.timeLimit) {
+        if (state.balancedCount === state.totalTowers && !state.resultTriggered) {
+          state.holdTimer += dt;
+          if (state.holdTimer >= state.holdRequired) {
+            state.status = "completed";
+            state.resultTriggered = true;
+            state.finalSpeeds = gauges.map((g) => Math.round(g.displaySpeed));
+          }
+        } else {
+          state.holdTimer = 0;
+        }
+
+        if (state.elapsedTime >= state.timeLimit && !state.resultTriggered) {
           state.status = "failed";
+          state.resultTriggered = true;
+          state.finalSpeeds = gauges.map((g) => Math.round(g.displaySpeed));
         }
       }
     },
@@ -253,6 +284,14 @@ export function createLevel2() {
         ctx.fillStyle = "#e06c75";
         ctx.font = "bold 11px Segoe UI, sans-serif";
         ctx.fillText("⏸ PAUSED (Press P)", panelX + 10, panelY + 216);
+      } else if (state.status === "playing" && state.balancedCount === state.totalTowers) {
+        ctx.fillStyle = "#4ee0b5";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.fillText(
+          `Hold: ${state.holdTimer.toFixed(1)}s / ${state.holdRequired.toFixed(0)}s`,
+          panelX + 10,
+          panelY + 216
+        );
       } else if (state.feedbackTimer > 0 && state.feedbackMsg) {
         ctx.fillStyle = "#4ee0b5";
         ctx.font = "bold 10px Segoe UI, sans-serif";
@@ -268,6 +307,67 @@ export function createLevel2() {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(label, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 20);
+      }
+
+      // Results modal for Victory or Failure
+      if (state.status === "completed" || state.status === "failed") {
+        const isWin = state.status === "completed";
+        const mx = LOGICAL_WIDTH / 2 - 190;
+        const my = 188;
+        const mw = 380;
+        const mh = 274;
+
+        ctx.fillStyle = "rgba(6, 14, 22, 0.95)";
+        ctx.fillRect(mx, my, mw, mh);
+        ctx.strokeStyle = isWin ? "#4ee0b5" : "#e06c75";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(mx, my, mw, mh);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#e0c082";
+        ctx.font = "bold 14px Georgia, serif";
+        ctx.fillText(state.title, LOGICAL_WIDTH / 2, my + 24);
+
+        ctx.fillStyle = isWin ? "#4ee0b5" : "#e06c75";
+        ctx.font = "bold 20px Georgia, serif";
+        ctx.fillText(isWin ? "VICTORY!" : "TIME EXPIRED – FAILED", LOGICAL_WIDTH / 2, my + 54);
+
+        const rating = isWin
+          ? state.elapsedTime < 25
+            ? "★★★ ADMIRAL OF THE WINDS"
+            : state.elapsedTime < 45
+            ? "★★☆ MASTER HELMSMAN"
+            : "★☆☆ SURVIVOR"
+          : "TRY AGAIN";
+
+        ctx.fillStyle = "#e0c082";
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        ctx.fillText(rating, LOGICAL_WIDTH / 2, my + 84);
+
+        ctx.fillStyle = "#d9e6ee";
+        ctx.font = "13px Segoe UI, sans-serif";
+        ctx.fillText(
+          `Time: ${state.elapsedTime.toFixed(1)}s / ${state.timeLimit}s`,
+          LOGICAL_WIDTH / 2,
+          my + 114
+        );
+        ctx.fillText(
+          `Final Speeds: Fore ${state.finalSpeeds[0]} kt | Main ${state.finalSpeeds[1]} kt | Mizzen ${state.finalSpeeds[2]} kt`,
+          LOGICAL_WIDTH / 2,
+          my + 140
+        );
+
+        // Replay button
+        ctx.fillStyle = "rgba(14, 34, 51, 0.95)";
+        ctx.fillRect(replayBtn.x, replayBtn.y, replayBtn.width, replayBtn.height);
+        ctx.strokeStyle = "#4ee0b5";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(replayBtn.x, replayBtn.y, replayBtn.width, replayBtn.height);
+
+        ctx.fillStyle = "#4ee0b5";
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        ctx.textBaseline = "middle";
+        ctx.fillText("REPLAY LEVEL", LOGICAL_WIDTH / 2, replayBtn.y + replayBtn.height / 2);
       }
 
       // Introduction modal

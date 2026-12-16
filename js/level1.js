@@ -13,6 +13,8 @@ export function createLevel1() {
     balancedCount: 0,
     totalTowers: 3,
     elapsedTime: 0,
+    holdTimer: 0,
+    holdRequired: 3.0,
     completed: false,
     completionTriggered: false,
     showLevel2Intro: false,
@@ -57,6 +59,7 @@ export function createLevel1() {
     reset(rigging, anemometers) {
       state.status = "active";
       state.elapsedTime = 0;
+      state.holdTimer = 0;
       state.completed = false;
       state.completionTriggered = false;
       state.showLevel2Intro = false;
@@ -99,6 +102,11 @@ export function createLevel1() {
             return;
           }
         }
+      }
+
+      if (state.completed && !state.showLevel2Intro && input.wasKeyPressed("Enter")) {
+        state.showLevel2Intro = true;
+        return;
       }
 
       if (input.wasKeyPressed("KeyP") && !state.completed) {
@@ -145,10 +153,15 @@ export function createLevel1() {
       ).length;
 
       if (state.balancedCount === state.totalTowers && !state.completionTriggered) {
-        state.completed = true;
-        state.completionTriggered = true;
-        state.finalSpeeds = gauges.map((g) => Math.round(g.displaySpeed));
+        state.holdTimer += dt;
+        state.elapsedTime += dt;
+        if (state.holdTimer >= state.holdRequired) {
+          state.completed = true;
+          state.completionTriggered = true;
+          state.finalSpeeds = gauges.map((g) => Math.round(g.displaySpeed));
+        }
       } else if (!state.completed) {
+        state.holdTimer = 0;
         state.elapsedTime += dt;
       }
     },
@@ -218,6 +231,14 @@ export function createLevel1() {
         ctx.fillStyle = "#e06c75";
         ctx.font = "bold 11px Segoe UI, sans-serif";
         ctx.fillText("⏸ PAUSED (Press P)", panelX + 10, panelY + 204);
+      } else if (!state.completed && state.balancedCount === state.totalTowers) {
+        ctx.fillStyle = "#4ee0b5";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.fillText(
+          `Hold: ${state.holdTimer.toFixed(1)}s / ${state.holdRequired.toFixed(0)}s`,
+          panelX + 10,
+          panelY + 204
+        );
       }
 
       // Completion celebration & results modal
