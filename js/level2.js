@@ -4,16 +4,23 @@ import { createConveyorSystem } from "./conveyor.js";
 
 export function createLevel2() {
   const conveyor = createConveyorSystem();
+  const INITIAL_TENSIONS = [0.25, 0.85];
+
   const state = {
     id: 2,
     title: "LEVEL 2 – GALLEON FINALE",
     subtitle: "The Final Wind Challenge",
     story: "Shifting cannon ballast disturbs the galleon's wind balance.",
-    status: "intro", // "intro" | "ready" | "playing" | "paused"
+    status: "intro", // "intro" | "countdown" | "playing" | "paused" | "failed" | "completed"
     balancedCount: 0,
     totalTowers: 3,
     conveyorActivations: 0,
-    elapsedTime: 0
+    elapsedTime: 0,
+    timeLimit: 60,
+    countdownTimer: 3.0,
+    feedbackMsg: "",
+    feedbackTimer: 0,
+    prevBalanced: [false, false, false]
   };
 
   const startBtn = { x: LOGICAL_WIDTH / 2 - 80, y: 396, width: 160, height: 38 };
@@ -42,16 +49,33 @@ export function createLevel2() {
       }
     },
 
-    reset() {
-      state.status = "ready";
+    reset(rigging, ballast) {
+      state.status = "countdown";
       state.elapsedTime = 0;
+      state.countdownTimer = 3.0;
       state.conveyorActivations = 0;
       state.balancedCount = 0;
+      state.feedbackMsg = "";
+      state.feedbackTimer = 0;
+      state.prevBalanced = [false, false, false];
       conveyor.reset();
+      if (ballast) ballast.resetPosition();
+      if (rigging) {
+        const links = rigging.getLinks();
+        links.forEach((link, idx) => {
+          const t = INITIAL_TENSIONS[idx] ?? 0.5;
+          link.tension = t;
+          link.targetTension = t;
+        });
+      }
     },
 
     update(dt, input, rigging, windGauges, ballast) {
       const mouse = input.getMouse();
+
+      if (state.feedbackTimer > 0) {
+        state.feedbackTimer = Math.max(0, state.feedbackTimer - dt);
+      }
 
       if (state.status === "intro") {
         if (ballast) ballast.setAutoMode(true, true);
@@ -60,22 +84,27 @@ export function createLevel2() {
           input.wasKeyPressed("Enter") ||
           input.wasKeyPressed("Space")
         ) {
-          state.status = "playing";
+          this.reset(rigging, ballast);
         }
         return;
       }
 
-      if (input.wasKeyPressed("KeyP")) {
+      if (input.wasKeyPressed("KeyP") && (state.status === "playing" || state.status === "paused")) {
         this.pause();
       }
       if (input.wasKeyPressed("KeyR")) {
-        this.reset();
-        if (ballast) ballast.resetPosition();
+        this.reset(rigging, ballast);
         return;
       }
 
-      if (state.status === "ready") {
-        state.status = "playing";
+      if (state.status === "countdown") {
+        if (ballast) ballast.setAutoMode(true, true);
+        state.countdownTimer -= dt;
+        if (state.countdownTimer <= 0) {
+          state.countdownTimer = 0;
+          state.status = "playing";
+        }
+        return;
       }
 
       if (state.status !== "playing") {
@@ -87,7 +116,8 @@ export function createLevel2() {
       state.elapsedTime += dt;
 
       conveyor.update(dt, ballast);
-      state.conveyorActivations = conveyor.getState().activationCount;
+      const cState = conveyor.getState();
+      state.conveyorActivations = cState.activationCount;
 
       if (rigging && windGauges) {
         const links = rigging.getLinks();
@@ -95,10 +125,19 @@ export function createLevel2() {
         const t1 = links[1] ? links[1].tension : 0.5;
         const norm = ballast ? ballast.getState().normalizedPos : 0;
 
-        // Shifting ballast influences Fore (left), Main (center), and Mizzen (right)
-        const foreSpeed = Math.max(0, Math.min(100, 45 + t0 * 60 + Math.max(0, -norm) * 10));
-        const mainSpeed = Math.max(0, Math.min(100, 35 + t0 * 40 + t1 * 40 + (1 - Math.abs(norm)) * 6));
-        const mizzenSpeed = Math.max(0, Math.min(100, 45 + t1 * 60 + Math.max(0, norm) * 10));
+        // Ballast + conveyor direction influence wind speeds fairly and predictably
+        const foreSpeed = Math.max(
+          0,
+          Math.min(100, 45 + t0 * 60 + Math.max(0, -norm) * 8 + cState.leftDir * 3)
+        );
+        const mainSpeed = Math.max(
+          0,
+          Math.min(100, 35 + t0 * 40 + t1 * 40 + (1 - Math.abs(norm)) * 5)
+        );
+        const mizzenSpeed = Math.max(
+          0,
+          Math.min(100, 45 + t1 * 60 + Math.max(0, norm) * 8 + cState.rightDir * 3)
+        );
 
         windGauges.setTargetSpeed(0, foreSpeed);
         windGauges.setTargetSpeed(1, mainSpeed);
@@ -106,9 +145,25 @@ export function createLevel2() {
 
         const gauges = windGauges.getGauges();
         state.totalTowers = gauges.length;
-        state.balancedCount = gauges.filter(
-          (g) => g.displaySpeed >= 73 && g.displaySpeed <= 77
-        ).length;
+        let balanced = 0;
+        gauges.forEach((g, idx) => {
+          const isBal = g.displaySpeed >= 73 && g.displaySpeed <= 77;
+          if (isBal) balanced += 1;
+          if (isBal !== state.prevBalanced[idx]) {
+            state.feedbackMsg = isBal
+              ? `${g.towerName} BALANCED!`
+              : `${g.towerName} left target`;
+            state.feedbackTimer = 1.8;
+            state.prevBalanced[idx] = isBal;
+          }
+        });
+        state.balancedCount = balanced;
+
+        if (state.balancedCount === state.totalTowers) {
+          state.status = "completed";
+        } else if (state.elapsedTime >= state.timeLimit) {
+          state.status = "failed";
+        }
       }
     },
 
@@ -197,7 +252,22 @@ export function createLevel2() {
       if (state.status === "paused") {
         ctx.fillStyle = "#e06c75";
         ctx.font = "bold 11px Segoe UI, sans-serif";
-        ctx.fillText("⏸ PAUSED (Press P)", panelX + 10, panelY + 196);
+        ctx.fillText("⏸ PAUSED (Press P)", panelX + 10, panelY + 216);
+      } else if (state.feedbackTimer > 0 && state.feedbackMsg) {
+        ctx.fillStyle = "#4ee0b5";
+        ctx.font = "bold 10px Segoe UI, sans-serif";
+        ctx.fillText(state.feedbackMsg, panelX + 10, panelY + 216);
+      }
+
+      // Countdown overlay
+      if (state.status === "countdown") {
+        const num = Math.ceil(state.countdownTimer);
+        const label = num > 0 ? String(num) : "GO!";
+        ctx.fillStyle = "#e0c082";
+        ctx.font = "bold 64px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 20);
       }
 
       // Introduction modal
