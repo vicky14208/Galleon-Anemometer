@@ -56,7 +56,7 @@ function bootstrap() {
     anemometers.update(state.dt, input, controls);
     rigging.update(state.dt, input);
     ballast.update(state.dt, input);
-    level1.update(state.dt, input, rigging, windGauges);
+    level1.update(state.dt, input, rigging, windGauges, anemometers);
     windGauges.update(state.dt);
     environment.update(state.dt);
 
