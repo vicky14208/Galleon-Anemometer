@@ -23,6 +23,16 @@ export function createInputManager(canvas) {
   }
 
   function onKeyDown(e) {
+    if (
+      e.code === "Tab" ||
+      e.code === "Space" ||
+      e.code === "ArrowUp" ||
+      e.code === "ArrowDown" ||
+      e.code === "ArrowLeft" ||
+      e.code === "ArrowRight"
+    ) {
+      e.preventDefault();
+    }
     if (!keysDown.has(e.code)) {
       keysPressed.add(e.code);
     }
