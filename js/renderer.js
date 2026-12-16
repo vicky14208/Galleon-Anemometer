@@ -54,6 +54,22 @@ export function renderFoundationScene(ctx, state) {
   ctx.textAlign = "right";
   ctx.fillText(`FPS: ${state.fps}  |  dt: ${(state.dt * 1000).toFixed(1)}ms`, LOGICAL_WIDTH - 32, 41);
 
+  // Sound ON/OFF button in HUD
+  if (state.soundBtn) {
+    const sb = state.soundBtn;
+    ctx.fillStyle = state.soundEnabled ? "rgba(78, 224, 181, 0.14)" : "rgba(224, 108, 117, 0.14)";
+    ctx.fillRect(sb.x, sb.y, sb.width, sb.height);
+    ctx.strokeStyle = state.soundEnabled ? "#4ee0b5" : "#e06c75";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(sb.x, sb.y, sb.width, sb.height);
+
+    ctx.fillStyle = state.soundEnabled ? "#4ee0b5" : "#e06c75";
+    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(state.soundEnabled ? "🔊 SOUND: ON" : "🔇 SOUND: OFF", sb.x + sb.width / 2, sb.y + sb.height / 2);
+  }
+
   // 3. Footer / controls hint bar
   ctx.fillStyle = "rgba(8, 19, 29, 0.82)";
   ctx.fillRect(16, LOGICAL_HEIGHT - 44, LOGICAL_WIDTH - 32, 30);
