@@ -14,6 +14,11 @@ export function renderFoundationScene(ctx, state) {
     state.controls.render(ctx);
   }
 
+  // 1c. Wind-speed gauges
+  if (state.windGauges) {
+    state.windGauges.render(ctx);
+  }
+
   // 2. Top HUD bar
   ctx.fillStyle = "rgba(8, 19, 29, 0.82)";
   ctx.fillRect(16, 14, LOGICAL_WIDTH - 32, 54);
@@ -43,7 +48,7 @@ export function renderFoundationScene(ctx, state) {
   ctx.font = "13px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "Phase 5: Anemometer Visual System — Click a Tower to Select, Aim with Mouse or Arrows/WASD",
+    "Phase 6: Wind Gauge System — Target Range: 73-77 knots",
     LOGICAL_WIDTH / 2,
     LOGICAL_HEIGHT - 29
   );

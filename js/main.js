@@ -3,6 +3,7 @@ import { createInputManager } from "./input.js";
 import { createEnvironment } from "./environment.js";
 import { createPlayerControls } from "./controls.js";
 import { createAnemometerSystem } from "./anemometer.js";
+import { createWindGaugeSystem } from "./windGauge.js";
 import { renderFoundationScene } from "./renderer.js";
 
 function bootstrap() {
@@ -17,6 +18,7 @@ function bootstrap() {
   const environment = createEnvironment();
   const controls = createPlayerControls();
   const anemometers = createAnemometerSystem();
+  const windGauges = createWindGaugeSystem(anemometers.getTowers());
 
   const state = {
     dt: 0,
@@ -46,6 +48,7 @@ function bootstrap() {
 
     controls.update(state.dt, input);
     anemometers.update(state.dt, input, controls);
+    windGauges.update(state.dt, state.elapsed);
     environment.update(state.dt);
 
     renderFoundationScene(ctx, {
@@ -55,7 +58,8 @@ function bootstrap() {
       mouse: input.getMouse(),
       environment,
       controls,
-      anemometers
+      anemometers,
+      windGauges
     });
 
     input.endFrame();
