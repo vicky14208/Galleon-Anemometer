@@ -1,7 +1,9 @@
 import { pointVsRect } from "./collision.js";
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from "./canvas.js";
+import { createConveyorSystem } from "./conveyor.js";
 
 export function createLevel2() {
+  const conveyor = createConveyorSystem();
   const state = {
     id: 2,
     title: "LEVEL 2 – GALLEON FINALE",
@@ -25,6 +27,7 @@ export function createLevel2() {
       state.status = "intro";
       state.elapsedTime = 0;
       state.conveyorActivations = 0;
+      conveyor.reset();
     },
 
     start() {
@@ -44,6 +47,7 @@ export function createLevel2() {
       state.elapsedTime = 0;
       state.conveyorActivations = 0;
       state.balancedCount = 0;
+      conveyor.reset();
     },
 
     update(dt, input, rigging, windGauges, ballast) {
@@ -82,6 +86,9 @@ export function createLevel2() {
       if (ballast) ballast.setAutoMode(true, false);
       state.elapsedTime += dt;
 
+      conveyor.update(dt, ballast);
+      state.conveyorActivations = conveyor.getState().activationCount;
+
       if (rigging && windGauges) {
         const links = rigging.getLinks();
         const t0 = links[0] ? links[0].tension : 0.5;
@@ -113,8 +120,7 @@ export function createLevel2() {
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
       // Conveyor sections connecting mechanical areas on the deck
-      drawConveyorSection(ctx, 290, 484, 190, "→");
-      drawConveyorSection(ctx, 544, 484, 190, "→");
+      conveyor.render(ctx);
 
       // Left-side Level 2 objective & progress panel
       const panelX = 16;
@@ -173,8 +179,20 @@ export function createLevel2() {
       ctx.fillText(`Direction: ${dirLabel}`, panelX + 10, panelY + 154);
       ctx.fillStyle = bState && bState.atLimit ? "#e06c75" : "#b8c7d1";
       ctx.fillText(`Warning: ${warnLabel}`, panelX + 10, panelY + 172);
-      ctx.fillStyle = "#b8c7d1";
-      ctx.fillText(`Conveyors: ${state.conveyorActivations}`, panelX + 10, panelY + 190);
+      const cState = conveyor.getState();
+      const leftArrow = cState.leftDir > 0 ? "→" : "←";
+      const rightArrow = cState.rightDir > 0 ? "→" : "←";
+      ctx.fillStyle = cState.reversing ? "#6ee7d8" : cState.warningActive ? "#e0c082" : "#b8c7d1";
+      ctx.fillText(
+        `Conveyors: ${cState.activationCount} (Next: ${cState.untilReversal})`,
+        panelX + 10,
+        panelY + 190
+      );
+      ctx.fillText(
+        `Belts: L ${leftArrow} | R ${rightArrow}` + (cState.warningActive ? " ⚠" : ""),
+        panelX + 10,
+        panelY + 206
+      );
 
       if (state.status === "paused") {
         ctx.fillStyle = "#e06c75";
@@ -229,20 +247,4 @@ export function createLevel2() {
       ctx.restore();
     }
   };
-}
-
-function drawConveyorSection(ctx, x, y, width, arrow) {
-  ctx.fillStyle = "#1c1815";
-  ctx.fillRect(x, y, width, 16);
-  ctx.strokeStyle = "#9c7540";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(x, y, width, 16);
-
-  ctx.fillStyle = "#e06c75";
-  ctx.font = "bold 11px Segoe UI, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  for (let cx = x + 24; cx < x + width - 16; cx += 36) {
-    ctx.fillText(arrow, cx, y + 8);
-  }
 }
