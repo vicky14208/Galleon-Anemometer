@@ -56,8 +56,8 @@ function bootstrap() {
     anemometers.update(state.dt, input, controls);
     rigging.update(state.dt, input);
     ballast.update(state.dt, input);
-    windGauges.update(state.dt, state.elapsed);
-    level1.update(windGauges);
+    level1.update(state.dt, input, rigging, windGauges);
+    windGauges.update(state.dt);
     environment.update(state.dt);
 
     renderFoundationScene(ctx, {

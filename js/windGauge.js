@@ -43,20 +43,8 @@ export function createWindGaugeSystem(towers) {
       }
     },
 
-    update(dt, elapsed) {
-      // Temporary demo oscillation for testing smooth gauge animation
-      const demoOffsets = [
-        Math.sin(elapsed * 0.9) * 8,
-        Math.sin(elapsed * 0.7) * 2.5,
-        Math.cos(elapsed * 0.8) * 6
-      ];
-
-      gauges.forEach((g, idx) => {
-        const desired = Math.max(
-          MIN_SPEED,
-          Math.min(MAX_SPEED, (demoTargets[idx] ?? 50) + demoOffsets[idx])
-        );
-        g.targetSpeed = desired;
+    update(dt) {
+      gauges.forEach((g) => {
         const lerpFactor = Math.min(1, dt * 6);
         g.displaySpeed += (g.targetSpeed - g.displaySpeed) * lerpFactor;
       });
