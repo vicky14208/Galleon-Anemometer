@@ -1,3 +1,5 @@
+import { pointVsRect } from "./collision.js";
+
 const TRACK_MIN_X = 270;
 const TRACK_MAX_X = 754;
 const TRACK_CENTER_X = (TRACK_MIN_X + TRACK_MAX_X) / 2;
@@ -54,10 +56,13 @@ export function createBallastSystem() {
         state.targetX = clamp(state.targetX + moveSpeed * dt, TRACK_MIN_X, TRACK_MAX_X);
       }
 
-      // Mouse hover & drag on cannon carriage
-      const dx = Math.abs(mouse.x - state.x);
-      const dy = Math.abs(mouse.y - (state.y - 12));
-      state.hovered = dx <= 44 && dy <= 28;
+      // Mouse hover & drag on cannon carriage using reusable pointVsRect
+      state.hovered = pointVsRect(mouse.x, mouse.y, {
+        x: state.x - 44,
+        y: state.y - 40,
+        width: 88,
+        height: 56
+      });
 
       if (state.hovered && mouse.justPressed) {
         state.dragging = true;

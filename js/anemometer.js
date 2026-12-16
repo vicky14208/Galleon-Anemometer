@@ -1,3 +1,5 @@
+import { pointVsRect } from "./collision.js";
+
 const DECK_Y = 472;
 
 export function createAnemometerSystem() {
@@ -56,11 +58,14 @@ export function createAnemometerSystem() {
         // Smooth cup rotor rotation
         t.rotorAngle = (t.rotorAngle + t.rotorSpeed * dt) % (Math.PI * 2);
 
-        // Hover check around tower top & mast
+        // Hover check around tower top & mast using reusable pointVsRect
         const topY = t.baseY - t.height;
-        const dx = mouse.x - t.x;
-        const dy = mouse.y - (topY + 24);
-        t.hovered = Math.abs(dx) < 38 && Math.abs(dy) < 56;
+        t.hovered = pointVsRect(mouse.x, mouse.y, {
+          x: t.x - 38,
+          y: topY - 32,
+          width: 76,
+          height: 112
+        });
 
         if (t.hovered && mouse.justPressed) {
           for (const other of towers) {

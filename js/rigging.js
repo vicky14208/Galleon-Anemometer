@@ -1,3 +1,5 @@
+import { pointVsCircle } from "./collision.js";
+
 export function createRiggingSystem(towers) {
   const links = [
     {
@@ -95,8 +97,7 @@ export function createRiggingSystem(towers) {
 
       for (const link of links) {
         const handle = getHandlePos(link);
-        const dist = Math.hypot(mouse.x - handle.x, mouse.y - handle.y);
-        link.hovered = dist <= 16;
+        link.hovered = pointVsCircle(mouse.x, mouse.y, handle.x, handle.y, 16);
 
         if (link.hovered && mouse.justPressed) {
           links.forEach((l) => {
