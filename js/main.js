@@ -1,23 +1,54 @@
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas ? canvas.getContext("2d") : null;
+import { setupResponsiveCanvas } from "./canvas.js";
+import { createInputManager } from "./input.js";
+import { renderFoundationScene } from "./renderer.js";
 
-function init() {
-  if (!canvas || !ctx) {
-    console.error("Galleon Anemometer: Canvas 2D context unavailable.");
+function bootstrap() {
+  const canvas = document.getElementById("gameCanvas");
+  if (!canvas) {
+    console.error("Galleon Anemometer: #gameCanvas element not found.");
     return;
   }
 
-  ctx.fillStyle = "#0e1e2b";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const { ctx } = setupResponsiveCanvas(canvas);
+  const input = createInputManager(canvas);
 
-  ctx.fillStyle = "#d9b97e";
-  ctx.font = "bold 28px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("GALLEON ANEMOMETER", canvas.width / 2, canvas.height / 2 - 10);
+  const state = {
+    dt: 0,
+    elapsed: 0,
+    fps: 60
+  };
 
-  ctx.fillStyle = "#8fa8ba";
-  ctx.font = "16px Segoe UI, sans-serif";
-  ctx.fillText("Phase 1: Project Structure Initialized", canvas.width / 2, canvas.height / 2 + 24);
+  let lastTime = performance.now();
+  let fpsTimer = 0;
+  let frameCount = 0;
+
+  function frame(now) {
+    const rawDt = (now - lastTime) / 1000;
+    lastTime = now;
+
+    // Clamp delta-time to prevent huge jumps when tab is inactive
+    state.dt = Math.min(rawDt, 0.1);
+    state.elapsed += state.dt;
+
+    frameCount += 1;
+    fpsTimer += rawDt;
+    if (fpsTimer >= 0.5) {
+      state.fps = Math.round(frameCount / fpsTimer);
+      frameCount = 0;
+      fpsTimer = 0;
+    }
+
+    renderFoundationScene(ctx, {
+      dt: state.dt,
+      fps: state.fps,
+      mouse: input.getMouse()
+    });
+
+    input.endFrame();
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
 }
 
-init();
+bootstrap();
