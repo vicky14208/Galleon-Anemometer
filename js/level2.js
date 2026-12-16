@@ -46,10 +46,11 @@ export function createLevel2() {
       state.balancedCount = 0;
     },
 
-    update(dt, input, windGauges) {
+    update(dt, input, rigging, windGauges, ballast) {
       const mouse = input.getMouse();
 
       if (state.status === "intro") {
+        if (ballast) ballast.setAutoMode(true, true);
         if (
           (mouse.justPressed && pointVsRect(mouse.x, mouse.y, startBtn)) ||
           input.wasKeyPressed("Enter") ||
@@ -65,6 +66,7 @@ export function createLevel2() {
       }
       if (input.wasKeyPressed("KeyR")) {
         this.reset();
+        if (ballast) ballast.resetPosition();
         return;
       }
 
@@ -72,9 +74,29 @@ export function createLevel2() {
         state.status = "playing";
       }
 
-      if (state.status !== "playing") return;
+      if (state.status !== "playing") {
+        if (ballast) ballast.setAutoMode(true, true);
+        return;
+      }
 
-      if (windGauges) {
+      if (ballast) ballast.setAutoMode(true, false);
+      state.elapsedTime += dt;
+
+      if (rigging && windGauges) {
+        const links = rigging.getLinks();
+        const t0 = links[0] ? links[0].tension : 0.5;
+        const t1 = links[1] ? links[1].tension : 0.5;
+        const norm = ballast ? ballast.getState().normalizedPos : 0;
+
+        // Shifting ballast influences Fore (left), Main (center), and Mizzen (right)
+        const foreSpeed = Math.max(0, Math.min(100, 45 + t0 * 60 + Math.max(0, -norm) * 10));
+        const mainSpeed = Math.max(0, Math.min(100, 35 + t0 * 40 + t1 * 40 + (1 - Math.abs(norm)) * 6));
+        const mizzenSpeed = Math.max(0, Math.min(100, 45 + t1 * 60 + Math.max(0, norm) * 10));
+
+        windGauges.setTargetSpeed(0, foreSpeed);
+        windGauges.setTargetSpeed(1, mainSpeed);
+        windGauges.setTargetSpeed(2, mizzenSpeed);
+
         const gauges = windGauges.getGauges();
         state.totalTowers = gauges.length;
         state.balancedCount = gauges.filter(
@@ -129,7 +151,16 @@ export function createLevel2() {
       ctx.fillText("Keep all 3 gauges in 73–77 kt", panelX + 10, panelY + 62);
       ctx.fillText("while managing shifting ballast.", panelX + 10, panelY + 76);
 
-      const ballastStatus = ballast ? ballast.getState().status : "Centered";
+      const bState = ballast ? ballast.getState() : null;
+      const ballastStatus = bState ? bState.status : "Centered";
+      const dirLabel = bState
+        ? bState.pauseTimer > 0
+          ? "⏸ TURN"
+          : bState.direction > 0
+          ? "→ RIGHT"
+          : "← LEFT"
+        : "→ RIGHT";
+      const warnLabel = bState && bState.atLimit ? "⚠ TRACK LIMIT" : "NORMAL";
 
       ctx.fillStyle = "#e0c082";
       ctx.font = "bold 10px Segoe UI, sans-serif";
@@ -139,7 +170,11 @@ export function createLevel2() {
       ctx.font = "11px Segoe UI, sans-serif";
       ctx.fillText(`Balanced: ${state.balancedCount} / ${state.totalTowers}`, panelX + 10, panelY + 118);
       ctx.fillText(`Ballast: ${ballastStatus}`, panelX + 10, panelY + 136);
-      ctx.fillText(`Conveyor Activations: ${state.conveyorActivations}`, panelX + 10, panelY + 154);
+      ctx.fillText(`Direction: ${dirLabel}`, panelX + 10, panelY + 154);
+      ctx.fillStyle = bState && bState.atLimit ? "#e06c75" : "#b8c7d1";
+      ctx.fillText(`Warning: ${warnLabel}`, panelX + 10, panelY + 172);
+      ctx.fillStyle = "#b8c7d1";
+      ctx.fillText(`Conveyors: ${state.conveyorActivations}`, panelX + 10, panelY + 190);
 
       if (state.status === "paused") {
         ctx.fillStyle = "#e06c75";

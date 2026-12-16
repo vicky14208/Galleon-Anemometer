@@ -12,7 +12,15 @@ export function createBallastSystem() {
     y: TRACK_Y,
     weightLbs: 1200,
     hovered: false,
-    dragging: false
+    dragging: false,
+    autoMode: false,
+    autoPaused: false,
+    autoSpeed: 85,
+    direction: 1,
+    pauseDuration: 0.8,
+    pauseTimer: 0,
+    justReversed: false,
+    reversalFlashTimer: 0
   };
 
   function clamp(val, min, max) {
@@ -44,9 +52,52 @@ export function createBallastSystem() {
       };
     },
 
+    setAutoMode(enabled, paused = false) {
+      state.autoMode = enabled;
+      state.autoPaused = paused;
+    },
+
+    resetPosition() {
+      state.x = TRACK_CENTER_X;
+      state.targetX = TRACK_CENTER_X;
+      state.direction = 1;
+      state.pauseTimer = 0;
+      state.justReversed = false;
+      state.reversalFlashTimer = 0;
+    },
+
     update(dt, input) {
       const mouse = input.getMouse();
       const moveSpeed = 240;
+      state.justReversed = false;
+      if (state.reversalFlashTimer > 0) {
+        state.reversalFlashTimer = Math.max(0, state.reversalFlashTimer - dt);
+      }
+
+      if (state.autoMode) {
+        if (!state.autoPaused) {
+          if (state.pauseTimer > 0) {
+            state.pauseTimer -= dt;
+            if (state.pauseTimer <= 0) {
+              state.pauseTimer = 0;
+              state.direction *= -1;
+              state.justReversed = true;
+              state.reversalFlashTimer = 0.5;
+            }
+          } else {
+            state.targetX += state.direction * state.autoSpeed * dt;
+            if (state.targetX >= TRACK_MAX_X) {
+              state.targetX = TRACK_MAX_X;
+              state.pauseTimer = state.pauseDuration;
+            } else if (state.targetX <= TRACK_MIN_X) {
+              state.targetX = TRACK_MIN_X;
+              state.pauseTimer = state.pauseDuration;
+            }
+          }
+        }
+        state.x += (state.targetX - state.x) * Math.min(1, dt * 10);
+        return;
+      }
 
       // Keyboard controls: Z / C or BracketLeft / BracketRight
       if (input.isKeyDown("KeyZ") || input.isKeyDown("BracketLeft")) {
@@ -153,12 +204,16 @@ export function createBallastSystem() {
         TRACK_Y + 34
       );
 
-      // Track limit warning pulse
-      if (atLimit) {
+      // Track limit / direction reversal warning pulse
+      if (atLimit || state.reversalFlashTimer > 0) {
         const pulse = 0.6 + 0.4 * Math.sin(elapsed * 6);
         ctx.fillStyle = `rgba(224, 108, 117, ${pulse})`;
         ctx.font = "bold 11px Segoe UI, sans-serif";
-        ctx.fillText("⚠ TRACK LIMIT", cx, cy - 34);
+        ctx.fillText(
+          state.reversalFlashTimer > 0 ? "↺ REVERSING" : "⚠ TRACK LIMIT",
+          cx,
+          cy - 34
+        );
       }
 
       ctx.restore();

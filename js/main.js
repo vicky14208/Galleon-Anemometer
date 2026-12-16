@@ -60,13 +60,14 @@ function bootstrap() {
     rigging.update(state.dt, input);
     ballast.update(state.dt, input);
     if (activeLevel === 1) {
+      ballast.setAutoMode(false);
       level1.update(state.dt, input, rigging, windGauges, anemometers);
       if (level1.getState().showLevel2Intro) {
         activeLevel = 2;
         level2.startIntro();
       }
     } else {
-      level2.update(state.dt, input, windGauges);
+      level2.update(state.dt, input, rigging, windGauges, ballast);
     }
     windGauges.update(state.dt);
     environment.update(state.dt);
