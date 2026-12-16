@@ -29,8 +29,10 @@ export function renderFoundationScene(ctx, state) {
     state.windGauges.render(ctx);
   }
 
-  // 1d. Level 1 tutorial & objective panel
-  if (state.level1) {
+  // 1d. Active level overlay (Level 1 or Level 2)
+  if (state.activeLevel === 2 && state.level2) {
+    state.level2.render(ctx, state.ballast);
+  } else if (state.level1) {
     state.level1.render(ctx);
   }
 

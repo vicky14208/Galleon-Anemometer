@@ -7,6 +7,7 @@ import { createWindGaugeSystem } from "./windGauge.js";
 import { createRiggingSystem } from "./rigging.js";
 import { createBallastSystem } from "./ballast.js";
 import { createLevel1 } from "./level1.js";
+import { createLevel2 } from "./level2.js";
 import { renderFoundationScene } from "./renderer.js";
 
 function bootstrap() {
@@ -25,6 +26,8 @@ function bootstrap() {
   const rigging = createRiggingSystem(anemometers.getTowers());
   const ballast = createBallastSystem();
   const level1 = createLevel1();
+  const level2 = createLevel2();
+  let activeLevel = 1;
 
   const state = {
     dt: 0,
@@ -56,7 +59,15 @@ function bootstrap() {
     anemometers.update(state.dt, input, controls);
     rigging.update(state.dt, input);
     ballast.update(state.dt, input);
-    level1.update(state.dt, input, rigging, windGauges, anemometers);
+    if (activeLevel === 1) {
+      level1.update(state.dt, input, rigging, windGauges, anemometers);
+      if (level1.getState().showLevel2Intro) {
+        activeLevel = 2;
+        level2.startIntro();
+      }
+    } else {
+      level2.update(state.dt, input, windGauges);
+    }
     windGauges.update(state.dt);
     environment.update(state.dt);
 
@@ -71,7 +82,9 @@ function bootstrap() {
       rigging,
       ballast,
       windGauges,
-      level1
+      level1,
+      level2,
+      activeLevel
     });
 
     input.endFrame();
