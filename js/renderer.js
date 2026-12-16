@@ -9,6 +9,11 @@ export function renderFoundationScene(ctx, state) {
     state.anemometers.render(ctx, state.elapsed);
   }
 
+  // 1a-2. Rigging mechanism between towers
+  if (state.rigging) {
+    state.rigging.render(ctx, state.elapsed);
+  }
+
   // 1b. Player interaction controls overlay
   if (state.controls) {
     state.controls.render(ctx);
@@ -48,7 +53,7 @@ export function renderFoundationScene(ctx, state) {
   ctx.font = "13px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "Phase 6: Wind Gauge System — Target Range: 73-77 knots",
+    "Phase 7: Drag rigging handles or press Q/E (Tab to switch) to adjust rope tension",
     LOGICAL_WIDTH / 2,
     LOGICAL_HEIGHT - 29
   );
