@@ -29,6 +29,11 @@ export function renderFoundationScene(ctx, state) {
     state.windGauges.render(ctx);
   }
 
+  // 1d. Level 1 tutorial & objective panel
+  if (state.level1) {
+    state.level1.render(ctx);
+  }
+
   // 2. Top HUD bar
   ctx.fillStyle = "rgba(8, 19, 29, 0.82)";
   ctx.fillRect(16, 14, LOGICAL_WIDTH - 32, 54);
@@ -58,7 +63,7 @@ export function renderFoundationScene(ctx, state) {
   ctx.font = "13px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "Phase 8: Drag Cannon Ballast or press Z/C to shift weight | Q/E for Rigging | Arrows/WASD to Aim",
+    "LEVEL 1 – FIRST WIND | Select tower, adjust rigging (Q/E or drag), balance gauges to 73–77 kt",
     LOGICAL_WIDTH / 2,
     LOGICAL_HEIGHT - 29
   );
