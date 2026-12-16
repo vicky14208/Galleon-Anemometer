@@ -54,25 +54,30 @@ export function createEnvironment() {
 }
 
 function drawOceanBackdrop(ctx) {
-  const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
-  grad.addColorStop(0, "#082032");
-  grad.addColorStop(0.45, "#061826");
-  grad.addColorStop(1, "#030b13");
-  ctx.fillStyle = grad;
+  if (!drawOceanBackdrop.cachedGrad) {
+    const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
+    grad.addColorStop(0, "#082032");
+    grad.addColorStop(0.45, "#061826");
+    grad.addColorStop(1, "#030b13");
+    drawOceanBackdrop.cachedGrad = grad;
+
+    const glow = ctx.createRadialGradient(
+      LOGICAL_WIDTH * 0.5,
+      40,
+      20,
+      LOGICAL_WIDTH * 0.5,
+      180,
+      480
+    );
+    glow.addColorStop(0, "rgba(72, 178, 204, 0.16)");
+    glow.addColorStop(1, "rgba(72, 178, 204, 0)");
+    drawOceanBackdrop.cachedGlow = glow;
+  }
+
+  ctx.fillStyle = drawOceanBackdrop.cachedGrad;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-  // Soft radial underwater glow near top-center
-  const glow = ctx.createRadialGradient(
-    LOGICAL_WIDTH * 0.5,
-    40,
-    20,
-    LOGICAL_WIDTH * 0.5,
-    180,
-    480
-  );
-  glow.addColorStop(0, "rgba(72, 178, 204, 0.16)");
-  glow.addColorStop(1, "rgba(72, 178, 204, 0)");
-  ctx.fillStyle = glow;
+  ctx.fillStyle = drawOceanBackdrop.cachedGlow;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 }
 
